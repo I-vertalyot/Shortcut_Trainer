@@ -91,9 +91,35 @@ fn save_progress(data: String) -> Result<(String, String), String> {
     Ok(("local".into(), shown(&local)))
 }
 
+/// The app's version, from tauri.conf.json.
+#[tauri::command]
+fn app_version(app: tauri::AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+/// Opens a download link in the default browser. Only this app's own
+/// GitHub pages are allowed.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    const ALLOWED: &str = "https://github.com/I-vertalyot/Shortcut_Trainer/";
+    if !url.starts_with(ALLOWED) || url.contains(char::is_whitespace) {
+        return Err("Only Shortcut Trainer's GitHub pages can be opened".into());
+    }
+    std::process::Command::new("open")
+        .arg(&url)
+        .spawn()
+        .map_err(|e| format!("Couldn't open the browser: {e}"))?;
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![load_progress, save_progress])
+        .invoke_handler(tauri::generate_handler![
+            load_progress,
+            save_progress,
+            app_version,
+            open_url
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Shortcut Trainer");
 }

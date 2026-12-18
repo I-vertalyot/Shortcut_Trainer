@@ -28,6 +28,10 @@ The app works offline.
 - **If iCloud Drive is off**, progress is kept on that Mac only (`~/Library/Application Support/com.ivertalyot.shortcuttrainer`). A local backup is always kept there too.
 - **Progress code:** click **Progress and sync**, then **Copy code**. On another device, paste it under **Load a progress code**. Loading only adds learned shortcuts; it never removes any.
 
+## Updates
+
+The app checks GitHub for a newer release each time it opens. When there is one, a banner offers **Download update**: open the downloaded `.dmg`, drag the app into Applications and choose **Replace**. You can also check by hand under **Progress, sync and updates → Check for updates**. Your progress is kept.
+
 ## How it is built
 
 Every push to `main` makes GitHub build the app on a Mac (see `.github/workflows/build.yml`):
