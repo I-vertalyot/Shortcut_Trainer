@@ -44,11 +44,11 @@ nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 <header class="band"><div class="wrap">
   <div class="top">
     <div>
-      <h1>Mac shortcut trainer</h1>
+      <h1>Shortcut Trainer</h1>
       <p class="sub" id="sub">Learn the keys, practise them for real, test yourself, and understand how it all fits together.</p>
       <div class="modes" id="modes" role="group" aria-label="Mode"></div>
     </div>
-    <div class="prog"><b id="progTxt">0 of 0 shortcuts learned</b><div class="bar"><i id="progBar"></i></div></div>
+    <div class="prog"><b id="progTxt">0 of 0 shortcuts learned</b><div class="bar"><i id="progBar"></i></div><button id="progBtn" class="inst" aria-expanded="false" aria-controls="syncBand">Progress and sync</button></div>
   </div>
   <nav id="nav"><a href="#learn">Learn</a><a href="#practice">Practice</a><a href="#quiz">Quiz</a><a href="#guide" id="guideTab">Guide</a></nav>
 </div></header>
@@ -65,6 +65,25 @@ nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .read{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:64px;padding:14px 4px 0}
 .read .keys{font-size:22px}.read .what{font-size:18px;font-weight:600}.read .hint{color:var(--mute);font-size:14px;flex-basis:100%}
 </style>
+<style>
+#syncBand{padding-bottom:0}
+.sp{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 28px}
+.sp h2{font-size:24px}.sp h3{font-size:17px;margin:0 0 4px}.sp p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.sp .head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:start;gap:12px}
+.sp textarea{width:100%;min-height:88px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 ui-monospace,Menlo,monospace;resize:vertical;margin-bottom:10px;overflow-wrap:anywhere}
+.cmsg{font-size:14px;font-weight:600;margin-top:8px;min-height:20px}.cmsg.ok{color:var(--ok)}.cmsg.bad{color:var(--bad)}
+#syncStat{color:var(--ink);font-weight:500}
+</style>
+<section class="band" id="syncBand" hidden><div class="wrap"><div class="sp" role="region" aria-label="Progress and sync">
+  <div class="head"><div><h2>Your progress</h2><p id="syncStat"></p></div><button class="btn" id="closePanel">Close</button></div>
+  <div><h3>Copy your progress</h3><p>This code holds what you have learned in every mode.</p>
+    <textarea id="codeOut" readonly aria-label="Your progress code"></textarea>
+    <button class="btn pri" id="copyCode">Copy code</button><div class="cmsg ok" id="copyMsg"></div></div>
+  <div><h3>Load a progress code</h3><p>Paste a code from another device. Shortcuts in it are added as learned; nothing is removed.</p>
+    <textarea id="codeIn" placeholder="STP1-…" aria-label="Paste a progress code"></textarea>
+    <button class="btn" id="loadCode">Load progress</button><div class="cmsg" id="codeMsg"></div></div>
+</div></div></section>
+
 <section class="band" id="kbBand"><div class="wrap">
   <div class="kb" id="kb" aria-label="Mac keyboard"></div>
   <div class="read" id="read" aria-live="polite"></div>
@@ -284,9 +303,17 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let M=null,S=[],known=new Set();
+let M=null,MID='mac',S=[],known=new Set();
+/* progress: {modeId:{shortcutId:{l:1 learned / 0 not, t:time changed}}} */
+const PK='st.progress';
+let PROG=store.get(PK,null);
+if(!PROG||typeof PROG!=='object'){PROG={};for(const[mid,m]of Object.entries(MODES)){PROG[mid]={};for(const id of store.get(m.store,[]))PROG[mid][id]={l:1,t:0}}}
+const learnedSet=mid=>new Set(Object.entries(PROG[mid]||{}).filter(([,v])=>v&&v.l).map(([k])=>k));
+let onChange=()=>{};
+function saveProg(){store.set(PK,PROG);for(const[mid,m]of Object.entries(MODES))store.set(m.store,[...learnedSet(mid)]);onChange()}
+function setL(id,v,mid=MID){(PROG[mid]||(PROG[mid]={}))[id]={l:v?1:0,t:Date.now()};if(mid===MID)v?known.add(id):known.delete(id)}
 function prog(){const n=S.filter(s=>known.has(s.id)).length;$('progTxt').textContent=`${n} of ${S.length} ${M.name} shortcuts learned`;$('progBar').style.width=(100*n/S.length)+'%'}
-function learn(s){if(!known.has(s.id)){known.add(s.id);store.set(M.store,[...known]);prog()}}
+function learn(s){if(!known.has(s.id)){setL(s.id,1);saveProg();prog()}}
 
 /* keyboard */
 const R=[
@@ -317,7 +344,7 @@ const byId=id=>S.find(s=>s.id===id);
 $('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;renderCats();renderList()};
 $('q').oninput=renderList;
 $('list').onclick=e=>{const l=e.target.closest('[data-l]');
- if(l){const s=byId(l.dataset.l);known.has(s.id)?known.delete(s.id):known.add(s.id);store.set(M.store,[...known]);prog();renderList();return}
+ if(l){const s=byId(l.dataset.l);setL(s.id,!known.has(s.id));saveProg();prog();renderList();return}
  const r=e.target.closest('.it');if(!r)return;document.querySelectorAll('.it.sel').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');show(byId(r.dataset.id));window.scrollTo({top:$('kbBand').offsetTop-8,behavior:'smooth'})};
 
 /* practice */
@@ -356,10 +383,10 @@ window.addEventListener('blur',()=>document.querySelectorAll('.k.on').forEach(x=
 /* modes */
 $('modes').innerHTML=Object.entries(MODES).map(([id,m])=>`<button data-m="${id}" style="--dot:${m.dot}"><i></i>${esc(m.name)}</button>`).join('');
 $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)};
-function setMode(id){if(!MODES[id])id='mac';M=MODES[id];S=M.S;P=S.filter(s=>s.p);cat='All';$('q').value='';cur=null;qa=null;
+function setMode(id){if(!MODES[id])id='mac';MID=id;M=MODES[id];S=M.S;P=S.filter(s=>s.p);cat='All';$('q').value='';cur=null;qa=null;
  document.documentElement.dataset.mode=id;store.set('macsc.mode',id);
  document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===id);b.setAttribute('aria-pressed',b.dataset.m===id)});
- known=new Set(store.get(M.store,[]));
+ known=learnedSet(id);
  $('sub').textContent=M.sub;$('pnote').textContent=M.note;$('guideTab').textContent=M.guideTab;$('gintro').textContent=M.gintro;
  $('guide').innerHTML=M.G.map(([t,s,l])=>`<article class="g"><h3>${esc(t)}</h3><p>${esc(s)}</p><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></article>`).join('');
  pok=pst=qs=qn=qst=0;['pok','pstreak','qstreak'].forEach(i=>$(i).textContent=0);$('qscore').textContent='0 / 0';
@@ -375,6 +402,44 @@ function route(){let h=location.hash.slice(1);if(h==='macos')h='guide';view=V.in
  else idle('Pick any shortcut below to see it on the keyboard. Try pressing keys, too.')}
 window.addEventListener('hashchange',route);
 setMode(store.get('macsc.mode','mac'));
+
+/* ===== progress sync (Mac app) and progress codes ===== */
+const T=window.__TAURI__&&window.__TAURI__.core;
+let place='',lastSync=0,syncErr='',saveTimer=null;
+function refresh(){known=learnedSet(MID);prog();if(view==='learn')renderList()}
+function valid(v){return v&&(v.l===0||v.l===1)&&typeof v.t==='number'}
+/* keeps the newest change of every shortcut; says whether ours changed and whether the file needs ours */
+function merge(o){let ch=false,need=false;
+ for(const mid of Object.keys(MODES)){const src=o&&o[mid];if(!src||typeof src!=='object')continue;
+  for(const[id,v]of Object.entries(src)){if(!valid(v))continue;const mine=PROG[mid]&&PROG[mid][id];if(!mine||v.t>mine.t){(PROG[mid]||(PROG[mid]={}))[id]={l:v.l,t:v.t};ch=true}}}
+ for(const[mid,ids]of Object.entries(PROG))for(const[id,v]of Object.entries(ids)){const f=o&&o[mid]&&o[mid][id];if(!f||v.t>f.t)need=true}
+ return[ch,need]}
+function hm(t){return new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function stat(){const e=$('syncStat');if(!e)return;
+ if(!T){e.textContent='Sync between Macs works in the Shortcut Trainer Mac app. Here, use a progress code to move your progress.';return}
+ if(syncErr){e.textContent='Couldn\u2019t sync: '+syncErr;return}
+ e.textContent=place==='icloud'?`Synced with iCloud Drive${lastSync?' at '+hm(lastSync):''}. Every Mac signed in to your Apple ID gets the same progress.`:place==='local'?'iCloud Drive is off, so progress is saved on this Mac only. Turn it on in System Settings \u203a your name \u203a iCloud \u203a iCloud Drive.':'Checking iCloud Drive\u2026'}
+async function push(){if(!T)return;try{const r=await T.invoke('save_progress',{data:JSON.stringify({v:1,saved:Date.now(),progress:PROG})});place=r[0];lastSync=Date.now();syncErr=''}catch(e){syncErr=String(e)}stat()}
+async function pull(){if(!T)return;try{const r=await T.invoke('load_progress');place=r[1];syncErr='';let f=null;try{f=r[0]?JSON.parse(r[0]):null}catch(e){}
+ const[ch,need]=merge(f&&f.progress);if(ch){store.set(PK,PROG);for(const[mid,m]of Object.entries(MODES))store.set(m.store,[...learnedSet(mid)]);refresh()}
+ if(need)await push();else{lastSync=Date.now();stat()}}catch(e){syncErr=String(e);stat()}}
+onChange=()=>{if(!T)return;clearTimeout(saveTimer);saveTimer=setTimeout(push,800)};
+if(T){pull();window.addEventListener('focus',pull);setInterval(pull,60000)}
+
+const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(s)));
+function makeCode(){const m={};for(const mid of Object.keys(MODES))m[mid]=[...learnedSet(mid)];return'STP1-'+b64e(JSON.stringify({m}))}
+function readCode(txt){const s=String(txt).replace(/\s+/g,'');if(!s.startsWith('STP1-'))throw 0;const o=JSON.parse(b64d(s.slice(5)));if(!o||typeof o.m!=='object')throw 0;return o.m}
+function openPanel(open){$('syncBand').hidden=!open;$('progBtn').setAttribute('aria-expanded',open);if(open){$('codeOut').value=makeCode();$('codeMsg').textContent='';$('copyMsg').textContent='';stat()}}
+$('progBtn').onclick=()=>openPanel($('syncBand').hidden);
+$('closePanel').onclick=()=>openPanel(false);
+$('copyCode').onclick=async()=>{const t=$('codeOut');t.value=makeCode();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){}
+ if(!ok){t.focus();t.select();try{ok=document.execCommand('copy')}catch(e){}}
+ $('copyMsg').textContent=ok?'Copied. Paste it on your other device.':'Select the code and press \u2318C to copy it.'};
+$('loadCode').onclick=()=>{const msg=$('codeMsg');let m;if(!$('codeIn').value.trim()){msg.className='cmsg bad';msg.textContent='Paste a progress code first.';return}try{m=readCode($('codeIn').value)}catch(e){msg.className='cmsg bad';msg.textContent='That isn\u2019t a progress code. Copy the whole code, starting with STP1-.';return}
+ const added=[];for(const[mid,mode]of Object.entries(MODES)){const ids=Array.isArray(m[mid])?m[mid]:[];const have=learnedSet(mid);let n=0;
+  for(const id of ids)if(typeof id==='string'&&mode.S.some(s=>s.id===id)&&!have.has(id)){setL(id,1,mid);n++}if(n)added.push(`${mode.name} ${n}`)}
+ if(added.length){saveProg();refresh();msg.className='cmsg ok';msg.textContent=`Loaded. Newly learned: ${added.join(', ')}.`;$('codeOut').value=makeCode();$('codeIn').value=''}
+ else{msg.className='cmsg ok';msg.textContent='Nothing new: you already have everything in that code.'}};
 }
 </script>
 </body>

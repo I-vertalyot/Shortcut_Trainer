@@ -20,7 +20,13 @@ Built with [Tauri 2](https://tauri.app): a small Rust program that shows the tra
      `xattr -cr "/Applications/Shortcut Trainer.app"`
 4. After that it opens normally. Right-click its Dock icon → **Options → Keep in Dock** to keep it there.
 
-The app works offline. Your progress is saved on your Mac.
+The app works offline.
+
+## Progress on all your Macs
+
+- **iCloud sync:** progress is saved to `iCloud Drive/Shortcut Trainer/progress.json`, so every Mac signed in to your Apple ID gets the same progress. It syncs when the app opens, when you come back to its window, and every minute. If two Macs change the same shortcut, the newest change wins. The first time, macOS may ask to let Shortcut Trainer use iCloud Drive: click **Allow**.
+- **If iCloud Drive is off**, progress is kept on that Mac only (`~/Library/Application Support/com.ivertalyot.shortcuttrainer`). A local backup is always kept there too.
+- **Progress code:** click **Progress and sync**, then **Copy code**. On another device, paste it under **Load a progress code**. Loading only adds learned shortcuts; it never removes any.
 
 ## How it is built
 
