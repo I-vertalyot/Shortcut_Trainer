@@ -1,0 +1,48 @@
+name: Build Mac app
+
+# Runs on every push to main, and when started by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust (Apple Silicon + Intel)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install Tauri CLI
+        run: npm install
+
+      - name: Make app icons from app-icon.png
+        run: npm run tauri icon app-icon.png
+
+      - name: Build app and publish it as a GitHub release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: npm run tauri
+          args: --target universal-apple-darwin
+          tagName: v__VERSION__
+          releaseName: Shortcut Trainer v__VERSION__
+          releaseBody: Download the .dmg below, open it and drag Shortcut Trainer into Applications. See the README for the first-open steps.
+          releaseDraft: false
+          prerelease: false

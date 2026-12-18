@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="mac">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortcut Trainer</title>
+<style>
+/* VOICE: friendly, clear teacher; calm like Apple's own help pages.
+   IDEA: the Mac keyboard itself, re-lit for each program you learn (a mode).
+   PICTURE: a full keyboard whose keys light up for every shortcut and for your real key presses.
+   COLOUR and TYPE: each mode owns its palette. macOS: aluminium, white keys, Mac blue. QLab: always-dark charcoal workspace, active-cue green, paused yellow. Inter.
+   LAYOUT: title + mode switch + tabs, keyboard under them, then the active view: list, practice card, quiz or guide cards. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#14161a);--panel:light-dark(#ffffff,#1f2126);--ink:light-dark(#16171a,#f2f2f4);--mute:light-dark(#5d6068,#a3a6ad);--line:light-dark(#d6dae2,#33363d);--alu:light-dark(#d5d9e0,#2a2c31);--key:light-dark(#ffffff,#3a3c42);--keyink:light-dark(#2a2b2f,#e8e8ea);--acc:#0a6cff;--onacc:#fff;--accs:light-dark(#dbe8ff,#16305c);--ok:light-dark(#11823b,#3ccf6e);--oks:light-dark(#dcf3e3,#143a22);--bad:light-dark(#c42b1c,#ff6b5e);--bads:transparent}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=qlab],:root[data-mode=qlab][data-theme]{color-scheme:dark;--bg:#18191b;--panel:#232427;--ink:#ececee;--mute:#a2a5ab;--line:#3a3c41;--alu:#2b2c30;--key:#3b3d42;--keyink:#e4e4e6;--acc:#3dbd4d;--onacc:#0d2611;--accs:#17391d;--ok:#3dbd4d;--oks:#17391d;--bad:#f2c230;--bads:#3a3112}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;overflow-x:clip;transition:background .35s,color .35s}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.kc{display:inline-flex;align-items:center;justify-content:center;min-width:1.9em;height:1.9em;padding:0 .45em;margin:0 2px 0 0;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;background:var(--key);color:var(--keyink);font-weight:600;font-size:.9em;white-space:nowrap}
+.kc.x{background:transparent;border-color:transparent;min-width:0;padding:0 2px;color:var(--mute);font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+h1{font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+.modes{display:inline-flex;gap:4px;padding:4px;margin-top:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.modes button{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:15px;color:var(--mute)}
+.modes button i{width:10px;height:10px;border-radius:50%;background:var(--dot)}
+.modes button.on{background:var(--acc);color:var(--onacc)}.modes button.on i{background:var(--onacc)}
+.prog{min-width:200px;flex:0 1 280px}.prog b{font-size:15px}.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.inst{margin-top:10px;min-height:40px;padding:8px 16px;border-radius:10px;border:0;background:var(--acc);color:var(--onacc);font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+nav a{padding:10px 16px;min-height:44px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;background:var(--panel);border:1px solid var(--line)}
+nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Mac shortcut trainer</h1>
+      <p class="sub" id="sub">Learn the keys, practise them for real, test yourself, and understand how it all fits together.</p>
+      <div class="modes" id="modes" role="group" aria-label="Mode"></div>
+    </div>
+    <div class="prog"><b id="progTxt">0 of 0 shortcuts learned</b><div class="bar"><i id="progBar"></i></div></div>
+  </div>
+  <nav id="nav"><a href="#learn">Learn</a><a href="#practice">Practice</a><a href="#quiz">Quiz</a><a href="#guide" id="guideTab">Guide</a></nav>
+</div></header>
+
+<style>
+#kbBand{padding-bottom:0}
+.kb{background:linear-gradient(var(--alu),color-mix(in srgb,var(--alu) 88%,#000));border-radius:20px;padding:clamp(8px,1.4vw,16px);display:grid;gap:clamp(3px,.6vw,7px);box-shadow:0 18px 40px -22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2);transition:background .35s}
+.row{display:flex;gap:clamp(3px,.6vw,7px)}
+.k{flex:var(--w,1) 1 0;height:clamp(26px,4.8vw,50px);border-radius:clamp(4px,.6vw,8px);background:var(--key);color:var(--keyink);display:flex;align-items:flex-end;justify-content:flex-start;padding:3px 5px;font-size:clamp(8px,1.15vw,12px);font-weight:500;box-shadow:0 1px 0 rgba(0,0,0,.25),0 2px 3px -1px rgba(0,0,0,.2);transition:background .12s,color .12s,transform .08s;overflow:hidden;white-space:nowrap}
+.k.c{justify-content:center;align-items:center;font-size:clamp(9px,1.35vw,15px)}
+.ud{flex:1 1 0;display:grid;gap:2px}.ud .k{height:auto}
+.k.t{background:var(--accs);color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.k.on{background:var(--acc);color:var(--onacc);transform:translateY(1px)}
+.read{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:64px;padding:14px 4px 0}
+.read .keys{font-size:22px}.read .what{font-size:18px;font-weight:600}.read .hint{color:var(--mute);font-size:14px;flex-basis:100%}
+</style>
+<section class="band" id="kbBand"><div class="wrap">
+  <div class="kb" id="kb" aria-label="Mac keyboard"></div>
+  <div class="read" id="read" aria-live="polite"></div>
+</div></section>
+
+<style>
+.view{display:none}.view.on{display:block}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.chip{padding:8px 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}
+.chip.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.search{flex:1 1 220px;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.it{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}
+.it:first-child{border-top:0}.it:hover,.it.sel{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.it .d{font-weight:600}.it .tip{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.it .cat{color:var(--mute);font-size:13px}
+.lb{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:600;white-space:nowrap}
+.lb.yes{background:var(--oks);color:var(--ok);border-color:transparent}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+@media(max-width:600px){.it{grid-template-columns:minmax(0,1fr) auto}.it .ks{grid-column:1/-1}}
+</style>
+<main>
+<section class="band view" id="v-learn"><div class="wrap">
+  <div class="tools" id="cats"></div>
+  <div class="tools"><input class="search" id="q" type="search" placeholder="Search shortcuts" aria-label="Search shortcuts"></div>
+  <div class="list" id="list"></div>
+</div></section>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,36px);max-width:760px}
+.card h2{font-size:clamp(24px,3.4vw,34px);margin:6px 0 10px}
+.lab{color:var(--mute);font-size:14px;font-weight:600}
+.status{min-height:56px;font-size:17px;font-weight:600;margin:14px 0}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.note{color:var(--mute);font-size:14px;margin-top:18px;max-width:70ch}
+.stats{display:flex;gap:24px;margin-top:6px;color:var(--mute);font-size:14px}.stats b{color:var(--ink);font-size:18px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.opt{min-height:56px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);text-align:left;font-weight:600;font-size:16px}
+.opt.ok{background:var(--oks);border-color:var(--ok);color:var(--ok)}.opt.bad{border-color:var(--bad);color:var(--bad);background:var(--bads)}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band view" id="v-practice"><div class="wrap">
+  <div class="card" id="pcard" tabindex="0">
+    <div class="lab" id="pcat">Practice</div>
+    <h2 id="ptask">Press the shortcut for…</h2>
+    <div class="status" id="pstat">Click this card once so the page can hear your keyboard, then press the keys.</div>
+    <div class="btns"><button class="btn" id="phint">Show me</button><button class="btn pri" id="pskip">Next</button></div>
+    <div class="stats"><span>Correct <b id="pok">0</b></span><span>Streak <b id="pstreak">0</b></span></div>
+    <p class="note" id="pnote"></p>
+  </div>
+</div></section>
+
+<section class="band view" id="v-quiz"><div class="wrap">
+  <div class="card">
+    <div class="lab" id="qcat">Quiz</div>
+    <h2 id="qq">…</h2>
+    <div class="opts" id="qopts"></div>
+    <div class="status" id="qstat"></div>
+    <div class="btns"><button class="btn pri" id="qnext">Next question</button></div>
+    <div class="stats"><span>Score <b id="qscore">0 / 0</b></span><span>Streak <b id="qstreak">0</b></span></div>
+  </div>
+</div></section>
+
+<style>
+.gintro{max-width:70ch;color:var(--mute);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.g{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.g h3{font-size:20px;margin-bottom:6px}.g p{margin:0 0 10px;color:var(--mute)}
+.g ul{margin:0;padding-left:1.1em}.g li{margin:5px 0}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band view" id="v-guide"><div class="wrap">
+  <p class="gintro" id="gintro"></p>
+  <div class="grid" id="guide"></div>
+</div></section>
+</main>
+
+<script>
+{
+/* ===== MODES: to add a program, add one entry here ===== */
+const MODES={
+mac:{name:'macOS',dot:'#0a6cff',store:'macsc.known',guideTab:'macOS guide',
+ sub:'Learn the Mac keys, practise them for real, test yourself, and understand how macOS fits together.',
+ note:'Practice only uses shortcuts that are safe to press inside a web page. Some, like \u2318Q, \u2318Tab, \u2318Space and screenshots, are caught by macOS or your browser first, so learn those in the Quiz instead.',
+ gintro:'How the pieces of macOS fit together. Read one card a day and try each tip on your Mac right away.',
+ S:[
+['Essentials','cmd+c','Copy'],['Essentials','cmd+x','Cut'],['Essentials','cmd+v','Paste'],
+['Essentials','cmd+z','Undo'],['Essentials','shift+cmd+z','Redo'],['Essentials','cmd+a','Select all'],
+['Essentials','cmd+f','Find'],['Essentials','cmd+s','Save'],['Essentials','cmd+p','Print'],
+['Essentials','cmd+n','New document or window'],['Essentials','cmd+o','Open a file'],
+['Essentials','cmd+w','Close window or tab','The app keeps running.',0],['Essentials','cmd+q','Quit the app','Closes every window of the app.',0],
+['Essentials','cmd+,','Open the app\u2019s settings','Works in almost every app.',0],['Essentials','cmd+h','Hide the app','',0],['Essentials','cmd+m','Minimize window to the Dock','',0],
+['Text','cmd+left','Go to start of line'],['Text','cmd+right','Go to end of line'],
+['Text','cmd+up','Go to top of document'],['Text','cmd+down','Go to bottom of document'],
+['Text','opt+left','Jump one word left'],['Text','opt+right','Jump one word right'],
+['Text','shift+cmd+left','Select to start of line','Add \u21e7 to any move to select text.'],['Text','shift+opt+right','Select next word'],
+['Text','opt+del','Delete the previous word'],['Text','cmd+del','Delete to start of line'],
+['Text','fn+del','Forward delete','Like Windows\u2019 Delete key.',0],
+['Text','opt+shift+cmd+v','Paste without formatting','Text takes the style around it.'],
+['Text','cmd+b','Bold'],['Text','cmd+i','Italic'],['Text','cmd+u','Underline'],
+['Text','ctrl+cmd+space','Emoji and symbols','Or press fn / Globe + E.',0],
+['Finder','shift+cmd+n','New folder','',0],['Finder','cmd+del','Move to Trash','Select a file first.',0],
+['Finder','shift+cmd+del','Empty the Trash','',0],['Finder','ret','Rename selected file','',0],
+['Finder','space','Quick Look preview','Press again to close.',0],['Finder','cmd+d','Duplicate a file','',0],
+['Finder','cmd+i','Get info (size, dates)','',0],['Finder','opt+cmd+l','Open Downloads','',0],
+['Finder','shift+cmd+a','Open Applications','',0],['Finder','shift+cmd+h','Open your Home folder','',0],
+['Finder','cmd+up','Go to the parent folder','',0],['Finder','cmd+down','Open the selected item','',0],
+['Finder','cmd+1','View as icons','\u23182 list, \u23183 columns, \u23184 gallery.',0],
+['Finder','shift+cmd+.','Show or hide hidden files','',0],['Finder','shift+cmd+g','Go to a folder by path','',0],
+['Windows','cmd+tab','Switch apps','Hold \u2318, tap Tab to move along.',0],['Windows','cmd+`','Switch windows of the same app','',0],
+['Windows','cmd+space','Spotlight search','Open any app or file by typing its name.',0],
+['Windows','ctrl+up','Mission Control','See all open windows and desktops.',0],['Windows','ctrl+down','All windows of this app','',0],
+['Windows','ctrl+left','Desktop (Space) to the left','\u2303\u2192 goes right.',0],
+['Windows','ctrl+cmd+f','Full screen on or off','',0],['Windows','fn+ctrl+left','Tile window to the left half','fn+\u2303\u2192 right half. macOS Sequoia or later.',0],
+['Windows','opt+cmd+h','Hide all other apps','',0],['Windows','opt+cmd+d','Show or hide the Dock','',0],
+['Windows','opt+cmd+esc','Force quit a frozen app','',0],
+['Screenshots','shift+cmd+3','Screenshot of the whole screen','',0],['Screenshots','shift+cmd+4','Screenshot of an area','Then press Space to capture one window.',0],
+['Screenshots','shift+cmd+5','Screenshot and recording tools','',0],['Screenshots','ctrl+shift+cmd+4','Area screenshot to clipboard','Add \u2303 to any screenshot to copy instead of save.',0],
+['Browser','cmd+t','New tab','',0],['Browser','shift+cmd+t','Reopen the tab you closed','',0],
+['Browser','cmd+l','Go to the address bar','',0],['Browser','cmd+r','Reload the page','',0],
+['Browser','ctrl+tab','Next tab','\u2303\u21e7Tab goes back.',0],['Browser','cmd+[','Back','\u2318] goes forward.',0],
+['Browser','cmd+=','Zoom in','\u2318\u2212 zoom out, \u23180 normal size.',0],['Browser','shift+cmd+n','New private window','',0],['Browser','cmd+d','Bookmark this page','',0],
+['System','ctrl+cmd+q','Lock the screen','',0],['System','shift+cmd+q','Log out','',0],
+['System','fn+q','Quick Note','Jot a note from anywhere.',0],['System','fn+n','Notification Center','macOS Sequoia or later.',0],['System','fn+c','Control Center','macOS Sequoia or later.',0]],
+ G:[
+['The menu bar','The strip across the top of the screen. Its menus change to match the app you are using.',['The \uf8ff Apple menu (top left) has About This Mac, System Settings, Sleep, Restart, Shut Down and Lock Screen.','Next comes the active app\u2019s name, then its menus: File, Edit, View\u2026 Every command lists its shortcut on the right.','The right side holds Wi-Fi, battery, Control Center and the clock.','Lost in an app? Open Help in the menu bar and type what you want; it finds the menu item for you.']],
+['The Dock','Your shelf of favourite and running apps, at the bottom of the screen.',['A small dot under an icon means the app is running.','Drag an app onto the Dock to keep it there; drag it off and let go to remove it (the app is not deleted).','Right-click an icon for Options, such as Keep in Dock or Open at Login.','The right end holds Downloads and the Trash. \u2325\u2318D hides or shows the Dock.']],
+['Finder','The Mac\u2019s file manager, like File Explorer on Windows. It is always running.',['The sidebar has Recents, Applications, Desktop, Documents, Downloads and iCloud Drive.','Press Space on any file for a Quick Look preview without opening it.','Switch views with \u23181 icons, \u23182 list, \u23183 columns, \u23184 gallery.','Turn on View \u203a Show Path Bar to always see where you are.']],
+['Spotlight','The fastest way to do almost anything: press \u2318Space and start typing.',['Open apps and files by typing a few letters and pressing Return.','Calculate (24*17), convert units (5 km in miles) and currencies, or look up a word.','Press \u2318Return on a result to show it in Finder instead of opening it.','In macOS Tahoe, Spotlight also lists all your apps and can run quick actions, taking over from Launchpad.']],
+['Windows','Every window has three buttons at the top left: red, yellow, green.',['Red closes the window, but the app usually keeps running. Use \u2318Q to really quit.','Yellow minimizes the window into the Dock.','Green makes it full screen. Hover over it for tiling options to place windows side by side.','Drag a window to a screen edge to tile it (macOS Sequoia or later).']],
+['Mission Control and desktops','See every open window at once and use several desktops, called Spaces.',['Open Mission Control with \u2303\u2191 or swipe up with three fingers.','Click + at the top right of Mission Control to add another desktop.','Move between desktops with \u2303\u2190 / \u2303\u2192 or a three-finger swipe sideways.','Drag a window onto a desktop at the top to move it there.']],
+['Trackpad gestures','Most Mac power is in the trackpad. Set them up in System Settings \u203a Trackpad.',['Click with two fingers to right-click (or hold \u2303 and click).','Scroll with two fingers; pinch to zoom; double-tap with two fingers for smart zoom.','Swipe left from the right edge with two fingers for Notification Center.','Spread your thumb and three fingers apart to show the desktop.']],
+['System Settings','Where every setting lives, like Control Panel on Windows.',['Open it from the \uf8ff menu, or press \u2318Space and type \u201csettings\u201d.','Use the search field at the top left; it is much faster than browsing.','Worth knowing: Appearance (dark mode), Desktop & Dock, Displays, Privacy & Security, Battery.','Keyboard \u203a Keyboard Shortcuts lets you change or add shortcuts.']],
+['Installing and removing apps','Apps come from the App Store or as downloads from a developer\u2019s website.',['App Store: click Get, then Install. Updates show in the App Store too.','A downloaded .dmg file: open it, drag the app into the Applications folder, then eject the disk image.','The first time you open a downloaded app, macOS may ask you to confirm. Only allow apps you trust.','To remove an app, drag it from Applications to the Trash. Some apps include their own uninstaller.']],
+['Control Center and notifications','Quick switches and your alerts, both in the menu bar.',['Control Center (the icon with two switches) holds Wi-Fi, Bluetooth, Focus, sound and display brightness.','Click the date and time for Notification Center and widgets.','Use Focus (such as Do Not Disturb) to silence notifications while you work.','Choose which apps can notify you in System Settings \u203a Notifications.']],
+['Keeping your Mac healthy','A few habits keep a Mac fast and your files safe.',['Install updates in System Settings \u203a General \u203a Software Update.','Back up with Time Machine and an external drive: System Settings \u203a General \u203a Time Machine.','Check free space in System Settings \u203a General \u203a Storage.','If the Mac is slow, open Activity Monitor (Spotlight: \u201cactivity\u201d) to see which app is busy.']],
+['Coming from Windows?','Most habits carry over with one change: Ctrl becomes \u2318 Command.',['Ctrl+C / Ctrl+V \u2192 \u2318C / \u2318V. Alt \u2192 \u2325 Option.','Ctrl+Alt+Delete \u2192 \u2325\u2318Esc (Force Quit). Task Manager \u2192 Activity Monitor.','File Explorer \u2192 Finder. Control Panel \u2192 System Settings. Taskbar \u2192 Dock. Recycle Bin \u2192 Trash.','The Mac Delete key erases backwards; fn + Delete erases forwards.']]]
+},
+qlab:{name:'QLab',dot:'#3dbd4d',store:'macsc.known.qlab',guideTab:'QLab guide',
+ sub:'QLab 5 default shortcuts, from Figure 53\u2019s documentation. Learn them, practise them as show situations, and test yourself.',
+ note:'Practice skips \u2318 shortcuts your browser keeps for itself, like \u2318T or \u23181, so learn those in the Quiz. The GO key can be changed in Workspace Settings, so a workspace you inherit may differ.',
+ gintro:'How a QLab 5 workspace works. Try each tip in a practice workspace, never in a live show.',
+ S:[
+['Show','space','GO','Starts the cue standing by at the playhead.',1,'The stage manager calls GO. Fire the next cue.'],
+['Show','esc','Panic all','Fades out everything that is playing.',1,'Something goes badly wrong. Fade out everything now.'],
+['Show','esc','Hard stop all','Press Esc twice quickly: stops at once, no fade.',0,'',1],
+['Show','[','Pause all','',1,'The actor drops a line. Pause everything.'],
+['Show',']','Resume all','',1,'The actor finds the line. Resume everything.'],
+['Show','p','Pause or resume selected cues','',1,'Pause only the cue you have selected.'],
+['Show','s','Panic selected cues','Press twice to hard stop them.',1,'Fade out only the selected cue.'],
+['Show','v','Preview selected cue','Plays it without moving the playhead.',1,'Check how the selected cue sounds, without moving the playhead.'],
+['Show','opt+space','Audition GO','GO through the audition output, so only you hear it.',1,'Rehearse the next cue in your headphones only.'],
+['Show','opt+v','Audition preview selected','',1,'Preview the selected cue in your headphones only.'],
+['Show','l','Load last selected cue','Gets it ready to start instantly.',1,'Get the selected cue ready so it starts without delay.'],
+['Cue fields','n','Edit cue number','',1,'Give the selected cue a new number.'],
+['Cue fields','q','Edit cue name','',1,'Rename the selected cue.'],
+['Cue fields','o','Edit cue notes','',1,'Add a note to the selected cue.'],
+['Cue fields','t','Edit cue target','',1,'Change which file or cue this cue plays.'],
+['Cue fields','opt+t','Cycle cue target type','Fade and Reset cues only.',1],
+['Cue fields','e','Edit pre-wait','Delay before the cue starts.',1,'Make the cue wait 2 seconds before it starts.'],
+['Cue fields','d','Edit action duration','How long the cue runs, such as fade time.',1,'Make the fade last 5 seconds.'],
+['Cue fields','w','Edit post-wait','Delay before the next cue is triggered.',1,'Change the wait before the next cue starts.'],
+['Cue fields','c','Cycle continue mode','Do not continue, auto-continue, auto-follow.',1,'Make this cue start the next one automatically.'],
+['Cue fields','f','Flag or unflag cue','Mark a cue to check later.',1,'Mark this cue so you remember to fix it.'],
+['New cues','cmd+0','New Group cue','The toolbox can reassign \u23180\u20139.',0],['New cues','cmd+1','New Audio cue','',0],
+['New cues','cmd+2','New Mic cue','',0],['New cues','cmd+3','New Video cue','',0],['New cues','cmd+4','New Camera cue','',0],
+['New cues','cmd+5','New Text cue','',0],['New cues','cmd+6','New Light cue','',0],['New cues','cmd+7','New Fade cue','',0],
+['New cues','cmd+8','New Network cue','',0],['New cues','cmd+9','New MIDI cue','',0],
+['Playhead and lists','shift+cmd+down','Move playhead to next cue','',1,'Skip the next cue: move the playhead down one.'],
+['Playhead and lists','shift+cmd+up','Move playhead to previous cue','',1,'Go back one cue with the playhead.'],
+['Playhead and lists','=','Move playhead to next sequence','',1],['Playhead and lists','-','Move playhead to previous sequence','',1],
+['Playhead and lists','cmd+down','Select next cue','',1],['Playhead and lists','cmd+up','Select previous cue','',1],
+['Playhead and lists','opt+cmd+down','Move selected cues down','',1],['Playhead and lists','opt+cmd+up','Move selected cues up','',1],
+['Playhead and lists','shift+cmd+j','Move playhead to cue\u2026','',0],['Playhead and lists','cmd+j','Select cue\u2026','',0],
+['Playhead and lists','shift+.','Expand all Group cues','The > key. < collapses them.',0],
+['Workspace','cmd+s','Save workspace','',1,'Save your work before the run-through.'],
+['Workspace','cmd+z','Undo','',1],['Workspace','shift+cmd+s','Save As\u2026','',0],
+['Workspace','cmd+n','New workspace','',0],['Workspace','cmd+o','Open workspace\u2026','',0],
+['Workspace','cmd+,','Workspace Settings','',0],['Workspace','shift+cmd+k','Connect to workspace\u2026','For collaboration.',0],
+['Workspace','shift+cmd+]','Enter show mode','Locks editing for the performance.',0],['Workspace','shift+cmd+[','Enter edit mode','',0],
+['Workspace','shift+cmd+f','Full screen on or off','',0],
+['Tools and windows','cmd+i','Show or hide the inspector','',1],['Tools and windows','cmd+b','Warnings','Shows broken cues before the show.',1,'Check the workspace for broken cues before the house opens.'],
+['Tools and windows','cmd+k','Toolbox','',0],['Tools and windows','cmd+l','Lists, carts and active cues','',0],
+['Tools and windows','cmd+t','Load to time\u2026','Jump into the middle of a cue for rehearsal.',0],
+['Tools and windows','cmd+r','Renumber selected cues\u2026','',0],['Tools and windows','cmd+d','Delete numbers of selected cues\u2026','',0],
+['Tools and windows','shift+cmd+a','Always audition on or off','',0],['Tools and windows','shift+cmd+p','Live fade preview on or off','',0],
+['Tools and windows','shift+cmd+d','Light Dashboard','',0],['Tools and windows','shift+cmd+o','Override Controls','',0],
+['Tools and windows','shift+cmd+t','Set audio levels from target','With a Fade cue selected.',0],['Tools and windows','shift+cmd+r','Revert fade action','With a Fade cue selected.',0]],
+ G:[
+['The workspace','A QLab document is called a workspace. It holds everything for one show.',['A workspace contains one or more cue lists and carts, each full of cues.','Save often with \u2318S. Media files stay where they are, so keep them together with the workspace.','Workspace Settings (\u2318,) holds audio patches, video outputs, network and the key map, including the GO key.']],
+['GO and the playhead','The playhead marks the cue standing by. GO starts it and moves the playhead on.',['Press Space (or click the big GO button) to fire the standing-by cue.','Move the playhead without firing with \u21e7\u2318\u2193 and \u21e7\u2318\u2191.','Selecting a cue (\u2318\u2193 / \u2318\u2191) is not the same as moving the playhead. GO always starts the playhead cue.']],
+['Cue types','Each kind of cue does one job. Create them with \u2318 plus a number.',['\u23181 Audio, \u23182 Mic, \u23183 Video, \u23184 Camera, \u23185 Text, \u23186 Light, \u23187 Fade, \u23188 Network, \u23189 MIDI, \u23180 Group.','A Fade cue changes another cue: its volume, position or light levels over time.','Group cues hold other cues so they run together or in order.']],
+['Timing: pre-wait, action, post-wait','Every cue has three timing parts.',['Pre-wait (E): a delay before the cue really starts.','Action (D): how long the cue runs, for example the length of a fade.','Post-wait (W): a delay before an auto-continue starts the next cue.']],
+['Continue modes','Press C to cycle how a cue leads into the next one.',['Do not continue: the next cue waits for your GO.','Auto-continue: the next cue starts as soon as this one starts, after the post-wait.','Auto-follow: the next cue starts when this cue\u2019s action has finished.']],
+['Stopping safely','Know these before every performance.',['Esc: panic all. Everything fades out over the panic time.','Esc twice: hard stop all. Everything stops at once.','[ pauses all, ] resumes all. P and S do the same for selected cues only.']],
+['Edit mode and show mode','Show mode protects the show from accidental edits.',['Enter show mode with \u21e7\u2318] before the performance, edit mode with \u21e7\u2318[.','In show mode you can still save, quit and use Esc.','Run every rehearsal in show mode too, so it feels the same as the real show.']],
+['Audition','Hear cues privately, without the audience hearing anything.',['\u2325Space is Audition GO, \u2325V is audition preview.','Audio goes to the audition output set in Workspace Settings, such as headphones.','\u21e7\u2318A turns always audition on, so every GO auditions. Turn it off before the show.']],
+['Editing cues fast','Single letters jump straight to a field of the selected cue.',['N number, Q name, O notes, T target.','E pre-wait, D action, W post-wait, C continue mode, F flag.','\u2318I shows or hides the inspector, where every setting of the cue lives.']],
+['Rehearsal tools','Jump around the show quickly during tech.',['V previews the selected cue without moving the playhead.','\u2318T loads to time: start a cue part-way through.','F flags a cue to fix later. Flagged cues are easy to find after the rehearsal.']],
+['Lighting','QLab can run lights directly with Light cues.',['\u21e7\u2318D opens the Light Dashboard to set levels by hand.','With the dashboard in front, \u2318N records a new cue with your changes.','\u2318U updates the latest cue with what you changed.']],
+['Before the house opens','A short checklist for every show.',['Save the workspace and check Warnings (\u2318B) for missing files.','Turn off always audition and live fade preview.','Silence notifications with a Focus mode, and keep the Mac on power.','Enter show mode and test that Esc fades everything out.']]]
+}};
+
+const ORDER=['ctrl','opt','shift','cmd','fn'];
+function norm(k){const t=k.split('+');const m=t.filter(x=>ORDER.includes(x)).sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)),r=t.filter(x=>!ORDER.includes(x));return[...m.filter(x=>x==='fn'),...m.filter(x=>x!=='fn'),...r].join('+')}
+for(const m of Object.values(MODES))m.S=m.S.map(([c,k,d,tip='',p=1,task='',x2=0])=>({c,k:norm(k),d,tip,p,task,x2,key:norm(k)+(x2?'|2':''),id:c+':'+k+(x2?':2':'')}));
+
+const SYM={cmd:'\u2318',shift:'\u21e7',opt:'\u2325',ctrl:'\u2303',fn:'fn',left:'\u2190',right:'\u2192',up:'\u2191',down:'\u2193',del:'\u232b',space:'Space',tab:'Tab',esc:'esc',ret:'Return'};
+const one=k=>k.split('+').map(t=>`<span class="kc">${SYM[t]||t.toUpperCase()}</span>`).join('');
+const caps=s=>s.x2?one(s.k)+'<span class="kc x">then</span>'+one(s.k):one(s.k);
+const plain=k=>k.split('+').map(t=>SYM[t]||t.toUpperCase()).join('');
+const plainS=s=>s.x2?plain(s.k)+' '+plain(s.k):plain(s.k);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let M=null,S=[],known=new Set();
+function prog(){const n=S.filter(s=>known.has(s.id)).length;$('progTxt').textContent=`${n} of ${S.length} ${M.name} shortcuts learned`;$('progBar').style.width=(100*n/S.length)+'%'}
+function learn(s){if(!known.has(s.id)){known.add(s.id);store.set(M.store,[...known]);prog()}}
+
+/* keyboard */
+const R=[
+[['esc','esc'],['`','`'],...'1234567890-='.split('').map(x=>[x,x]),['del','delete',1.5]],
+[['tab','tab',1.5],...'qwertyuiop[]'.split('').map(x=>[x,x]),['\\','\\',2]],
+[['caps','caps lock',1.75],...'asdfghjkl;\''.split('').map(x=>[x,x]),['ret','return',2.75]],
+[['shift','shift',2.25],...'zxcvbnm,./'.split('').map(x=>[x,x]),['shift','shift',3.25]],
+[['fn','fn'],['ctrl','control'],['opt','option'],['cmd','\u2318 command',1.4],['space','',5.6],['cmd','\u2318 command',1.4],['opt','option'],['left','\u2190'],['UD'],['right','\u2192']]];
+$('kb').innerHTML=R.map(r=>`<div class="row">${r.map(([id,l,w])=>id==='UD'?`<div class="ud"><div class="k c" data-k="up">\u2191</div><div class="k c" data-k="down">\u2193</div></div>`:`<div class="k${(l||'').length<2?' c':''}" data-k="${esc(id)}" style="--w:${w||1}">${esc(l.length===1?l.toUpperCase():l)}</div>`).join('')}</div>`).join('');
+const keyEls=id=>document.querySelectorAll(`.k[data-k="${CSS.escape(id)}"]`);
+function target(k){document.querySelectorAll('.k.t').forEach(e=>e.classList.remove('t'));if(k)k.split('+').forEach(t=>keyEls(t).forEach(e=>e.classList.add('t')))}
+function show(s,extra){target(s.k);$('read').innerHTML=`<span class="keys">${caps(s)}</span><span class="what">${esc(s.d)}</span>${s.tip||extra?`<span class="hint">${esc(extra||s.tip)}</span>`:''}`}
+const idle=t=>{target(null);$('read').innerHTML=`<span class="what">${esc(t)}</span>`};
+
+const CODE={Backquote:'`',Minus:'-',Equal:'=',Backspace:'del',Tab:'tab',BracketLeft:'[',BracketRight:']',Backslash:'\\',CapsLock:'caps',Semicolon:';',Quote:"'",Enter:'ret',Comma:',',Period:'.',Slash:'/',Space:'space',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Escape:'esc',ShiftLeft:'shift',ShiftRight:'shift',ControlLeft:'ctrl',ControlRight:'ctrl',AltLeft:'opt',AltRight:'opt',MetaLeft:'cmd',MetaRight:'cmd',Fn:'fn'};
+const phys=e=>CODE[e.code]||(e.code.startsWith('Key')?e.code.slice(3).toLowerCase():e.code.startsWith('Digit')?e.code.slice(5):'');
+const MODK=['shift','ctrl','opt','cmd','fn'];
+function combo(e){const main=/^[a-z]$/i.test(e.key)?e.key.toLowerCase():phys(e);if(!main||MODK.includes(main))return'';const m=[];if(e.ctrlKey)m.push('ctrl');if(e.altKey)m.push('opt');if(e.shiftKey)m.push('shift');if(e.metaKey)m.push('cmd');return norm([...m,main].join('+'))}
+function setMods(e){[['cmd',e.metaKey],['shift',e.shiftKey],['opt',e.altKey],['ctrl',e.ctrlKey]].forEach(([k,v])=>keyEls(k).forEach(x=>x.classList.toggle('on',v)))}
+function flash(id){keyEls(id).forEach(x=>{x.classList.add('on');setTimeout(()=>x.classList.remove('on'),300)})}
+
+/* learn */
+let cat='All';
+function renderCats(){const C=['All',...new Set(S.map(s=>s.c))];$('cats').innerHTML=C.map(c=>`<button class="chip${c===cat?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+function renderList(){const q=$('q').value.trim().toLowerCase();const L=S.filter(s=>(cat==='All'||s.c===cat)&&(!q||(s.d+' '+s.tip+' '+s.c+' '+plainS(s)).toLowerCase().includes(q)));
+$('list').innerHTML=L.length?L.map(s=>`<div class="it" data-id="${esc(s.id)}"><div class="ks">${caps(s)}</div><div><span class="d">${esc(s.d)}</span>${s.tip?`<span class="tip">${esc(s.tip)}</span>`:''}${cat==='All'?`<span class="cat">${esc(s.c)}</span>`:''}</div><button class="lb${known.has(s.id)?' yes':''}" data-l="${esc(s.id)}">${known.has(s.id)?'Learned':'Mark learned'}</button></div>`).join(''):'<div class="empty">No shortcut matches that search.</div>'}
+const byId=id=>S.find(s=>s.id===id);
+$('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;renderCats();renderList()};
+$('q').oninput=renderList;
+$('list').onclick=e=>{const l=e.target.closest('[data-l]');
+ if(l){const s=byId(l.dataset.l);known.has(s.id)?known.delete(s.id):known.add(s.id);store.set(M.store,[...known]);prog();renderList();return}
+ const r=e.target.closest('.it');if(!r)return;document.querySelectorAll('.it.sel').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');show(byId(r.dataset.id));window.scrollTo({top:$('kbBand').offsetTop-8,behavior:'smooth'})};
+
+/* practice */
+let P=[],cur=null,pok=0,pst=0,wait=false;
+const pick=(arr,not)=>{let x;do{x=arr[Math.floor(Math.random()*arr.length)]}while(arr.length>1&&x===not);return x};
+function nextP(){cur=pick(P,cur);wait=false;$('pcat').textContent=M.name+' \u00b7 '+cur.c;$('ptask').textContent=cur.task||cur.d;$('pstat').className='status';$('pstat').textContent='Press the keys now.';idle('Your key presses light up here.')}
+$('pskip').onclick=nextP;
+$('phint').onclick=()=>{show(cur);pst=0;$('pstreak').textContent=0;$('pcard').focus()};
+
+/* quiz */
+let qs=0,qn=0,qst=0,qa=null;
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function nextQ(){const s=pick(S,qa&&qa.s);const rev=Math.random()<.5;
+ const others=shuf(S.filter(x=>x.c===s.c&&x.key!==s.key&&x.d!==s.d));const opts=[s];for(const o of others){if(opts.length===4)break;if(!opts.some(p=>p.key===o.key||p.d===o.d))opts.push(o)}
+ qa={s,rev,done:false};$('qcat').textContent=M.name+' \u00b7 '+s.c;
+ $('qq').innerHTML=rev?`What does ${caps(s)} do?`:`Which shortcut: ${esc(/^[A-Z][A-Z]/.test(s.d)||/^(QLab|Light|Warnings|Toolbox|Override|Workspace Settings)/.test(s.d)?s.d:s.d.charAt(0).toLowerCase()+s.d.slice(1))}?`;
+ $('qopts').innerHTML=shuf(opts).map(o=>`<button class="opt" data-id="${esc(o.id)}">${rev?esc(o.d):caps(o)}</button>`).join('');
+ $('qstat').className='status';$('qstat').textContent='';idle('The answer appears on the keyboard after you choose.')}
+$('qopts').onclick=e=>{const b=e.target.closest('.opt');if(!b||qa.done)return;qa.done=true;qn++;const s=qa.s,ok=b.dataset.id===s.id;
+ if(ok){qs++;qst++;learn(s);b.classList.add('ok');$('qstat').className='status ok';$('qstat').textContent='Correct!'}
+ else{qst=0;b.classList.add('bad');document.querySelector(`.opt[data-id="${CSS.escape(s.id)}"]`).classList.add('ok');$('qstat').className='status bad';$('qstat').textContent=`Not quite. ${plainS(s)} = ${s.d}.`}
+ $('qscore').textContent=`${qs} / ${qn}`;$('qstreak').textContent=qst;show(s)};
+$('qnext').onclick=nextQ;
+
+/* keys */
+let view='learn';
+document.addEventListener('keydown',e=>{setMods(e);const p=phys(e);if(p)flash(p);
+ if(view!=='practice'||!cur)return;const c=combo(e);if(!c)return;
+ if(e.metaKey||e.ctrlKey||e.altKey||['left','right','up','down','space','del','ret','tab','esc','[',']','=','-'].includes(c.split('+').pop())||(M===MODES.qlab&&/^[a-z]$/.test(c)))e.preventDefault();
+ if(wait)return;
+ if(c===cur.k){wait=true;pok++;pst++;learn(cur);$('pok').textContent=pok;$('pstreak').textContent=pst;$('pstat').className='status ok';$('pstat').textContent=`Correct! ${plainS(cur)} = ${cur.d}`;show(cur);setTimeout(nextP,1200)}
+ else{const o=S.find(s=>s.k===c&&!s.x2);pst=0;$('pstreak').textContent=0;$('pstat').className='status bad';$('pstat').textContent=`You pressed ${plain(c)}${o?` (${o.d.toLowerCase()})`:''}. Try again, or use Show me.`}});
+document.addEventListener('keyup',setMods);
+window.addEventListener('blur',()=>document.querySelectorAll('.k.on').forEach(x=>x.classList.remove('on')));
+
+/* modes */
+$('modes').innerHTML=Object.entries(MODES).map(([id,m])=>`<button data-m="${id}" style="--dot:${m.dot}"><i></i>${esc(m.name)}</button>`).join('');
+$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)};
+function setMode(id){if(!MODES[id])id='mac';M=MODES[id];S=M.S;P=S.filter(s=>s.p);cat='All';$('q').value='';cur=null;qa=null;
+ document.documentElement.dataset.mode=id;store.set('macsc.mode',id);
+ document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===id);b.setAttribute('aria-pressed',b.dataset.m===id)});
+ known=new Set(store.get(M.store,[]));
+ $('sub').textContent=M.sub;$('pnote').textContent=M.note;$('guideTab').textContent=M.guideTab;$('gintro').textContent=M.gintro;
+ $('guide').innerHTML=M.G.map(([t,s,l])=>`<article class="g"><h3>${esc(t)}</h3><p>${esc(s)}</p><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></article>`).join('');
+ pok=pst=qs=qn=qst=0;['pok','pstreak','qstreak'].forEach(i=>$(i).textContent=0);$('qscore').textContent='0 / 0';
+ renderCats();renderList();prog();route()}
+
+/* routing */
+const V=['learn','practice','quiz','guide'];
+function route(){let h=location.hash.slice(1);if(h==='macos')h='guide';view=V.includes(h)?h:'learn';
+ V.forEach(v=>$('v-'+v).classList.toggle('on',v===view));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
+ $('kbBand').style.display=view==='guide'?'none':'';
+ if(view==='practice'){nextP();$('pcard').focus({preventScroll:true})}
+ else if(view==='quiz')nextQ();
+ else idle('Pick any shortcut below to see it on the keyboard. Try pressing keys, too.')}
+window.addEventListener('hashchange',route);
+setMode(store.get('macsc.mode','mac'));
+}
+</script>
+</body>
+</html>
