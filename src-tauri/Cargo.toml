@@ -1,6 +1,6 @@
 [package]
 name = "shortcut-trainer"
-version = "1.2.0"
+version = "1.2.1"
 description = "Learn macOS and QLab keyboard shortcuts"
 edition = "2021"
 

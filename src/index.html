@@ -32,9 +32,8 @@ header{padding-bottom:0}
 h1{font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.02em}
 .sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
 .modes{display:inline-flex;gap:4px;padding:4px;margin-top:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
-.modes button{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:15px;color:var(--mute)}
-.modes button i{width:10px;height:10px;border-radius:50%;background:var(--dot)}
-.modes button.on{background:var(--acc);color:var(--onacc)}.modes button.on i{background:var(--onacc)}
+.modes button{display:flex;align-items:center;min-height:40px;padding:6px 16px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:15px;color:var(--mute)}
+.modes button.on{background:var(--acc);color:var(--onacc)}
 .prog{min-width:200px;flex:0 1 280px}.prog b{font-size:15px}.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
 .inst{margin-top:10px;min-height:40px;padding:8px 16px;border-radius:10px;border:0;background:var(--acc);color:var(--onacc);font-weight:600}
 nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
@@ -388,7 +387,7 @@ document.addEventListener('keyup',setMods);
 window.addEventListener('blur',()=>document.querySelectorAll('.k.on').forEach(x=>x.classList.remove('on')));
 
 /* modes */
-$('modes').innerHTML=Object.entries(MODES).map(([id,m])=>`<button data-m="${id}" style="--dot:${m.dot}"><i></i>${esc(m.name)}</button>`).join('');
+$('modes').innerHTML=Object.entries(MODES).map(([id,m])=>`<button data-m="${id}" style="--dot:${m.dot}">${esc(m.name)}</button>`).join('');
 $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)};
 function setMode(id){if(!MODES[id])id='mac';MID=id;M=MODES[id];S=M.S;P=S.filter(s=>s.p);cat='All';$('q').value='';cur=null;qa=null;
  document.documentElement.dataset.mode=id;store.set('macsc.mode',id);
