@@ -66,12 +66,6 @@ nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .ud{flex:1 1 0;display:grid;gap:2px}.ud .k{height:auto}
 .k.t{background:var(--accs);color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .k.on{background:var(--acc);color:var(--onacc);transform:translateY(1px)}
-.kbw{display:flex;flex-direction:column}.mast{display:flex;gap:14px;align-items:stretch}.mast .read{flex:1 1 auto}
-.gobtn{flex:0 0 auto;width:clamp(96px,14vw,140px);min-height:86px;border:0;border-radius:10px;background:var(--acc);color:var(--onacc);font-size:clamp(30px,4vw,42px);font-weight:800;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);transition:transform .08s}
-.gobtn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}.gobtn[hidden]{display:none}
-:root[data-mode=qlab] .mast{order:-1;margin-bottom:16px}
-:root[data-mode=qlab] .mast .read{min-height:86px;padding:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;align-content:center}
-:root[data-mode=qlab] .mast .read::before{content:'Standing by';flex-basis:100%;font-size:13px;font-weight:600;color:var(--mute)}
 .read{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:64px;padding:14px 4px 0}
 .read .keys{font-size:22px}.read .what{font-size:18px;font-weight:600}.read .hint{color:var(--mute);font-size:14px;flex-basis:100%}
 </style>
@@ -96,21 +90,13 @@ nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
     <button class="btn" id="updCheck">Check for updates</button><div class="cmsg" id="updMsg"></div></div>
 </div></div></section>
 
-<section class="band" id="kbBand"><div class="wrap kbw">
+<section class="band" id="kbBand"><div class="wrap">
   <div class="kb" id="kb" aria-label="Mac keyboard"></div>
-  <div class="mast"><button class="gobtn" id="goBtn" hidden aria-label="GO: stand by the next shortcut">GO</button><div class="read" id="read" aria-live="polite"></div></div>
+  <div class="read" id="read" aria-live="polite"></div>
 </div></section>
 
 <style>
 .view{display:none}.view.on{display:block}
-.lh{display:none}
-:root[data-mode=qlab] body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
-:root[data-mode=qlab] :is(nav a,.chip,.modes,.modes button,.btn,.lb,.opt,.search,.inst){border-radius:7px}
-:root[data-mode=qlab] :is(.card,.list,.g,.kb){border-radius:10px}
-:root[data-mode=qlab] .lh{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) auto;gap:16px;padding:7px 16px;background:var(--alu);color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px solid var(--line)}
-:root[data-mode=qlab] .it{padding:9px 16px}:root[data-mode=qlab] .it:nth-child(odd){background:#1e1f22}
-:root[data-mode=qlab] .it.sel{background:#21402a;box-shadow:inset 5px 0 0 var(--acc)}
-@media(max-width:600px){:root[data-mode=qlab] .lh{grid-template-columns:minmax(0,1fr) auto}:root[data-mode=qlab] .lh span:first-child{display:none}}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .chip{padding:8px 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}
 .chip.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
@@ -119,7 +105,7 @@ nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .it{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}
 .it:first-child{border-top:0}.it:hover,.it.sel{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .it .d{font-weight:600}.it .tip{display:block;color:var(--mute);font-size:14px;font-weight:400}
-.it .cat{display:block;color:var(--mute);font-size:13px}
+.it .cat{color:var(--mute);font-size:13px}
 .lb{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:600;white-space:nowrap}
 .lb.yes{background:var(--oks);color:var(--ok);border-color:transparent}
 .empty{padding:28px;text-align:center;color:var(--mute)}
@@ -359,12 +345,10 @@ function flash(id){keyEls(id).forEach(x=>{x.classList.add('on');setTimeout(()=>x
 let cat='All';
 function renderCats(){const C=['All',...new Set(S.map(s=>s.c))];$('cats').innerHTML=C.map(c=>`<button class="chip${c===cat?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
 function renderList(){const q=$('q').value.trim().toLowerCase();const L=S.filter(s=>(cat==='All'||s.c===cat)&&(!q||(s.d+' '+s.tip+' '+s.c+' '+plainS(s)).toLowerCase().includes(q)));
-$('list').innerHTML=(L.length?'<div class="lh" aria-hidden="true"><span>Keys</span><span>Shortcut</span><span>Status</span></div>':'')+(L.length?L.map(s=>`<div class="it" data-id="${esc(s.id)}"><div class="ks">${caps(s)}</div><div><span class="d">${esc(s.d)}</span>${s.tip?`<span class="tip">${esc(s.tip)}</span>`:''}${cat==='All'?`<span class="cat">${esc(s.c)}</span>`:''}</div><button class="lb${known.has(s.id)?' yes':''}" data-l="${esc(s.id)}">${known.has(s.id)?'Learned':'Mark learned'}</button></div>`).join(''):'<div class="empty">No shortcut matches that search.</div>')}
+$('list').innerHTML=L.length?L.map(s=>`<div class="it" data-id="${esc(s.id)}"><div class="ks">${caps(s)}</div><div><span class="d">${esc(s.d)}</span>${s.tip?`<span class="tip">${esc(s.tip)}</span>`:''}${cat==='All'?`<span class="cat">${esc(s.c)}</span>`:''}</div><button class="lb${known.has(s.id)?' yes':''}" data-l="${esc(s.id)}">${known.has(s.id)?'Learned':'Mark learned'}</button></div>`).join(''):'<div class="empty">No shortcut matches that search.</div>'}
 const byId=id=>S.find(s=>s.id===id);
 $('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;renderCats();renderList()};
 $('q').oninput=renderList;
-$('goBtn').onclick=()=>{const rows=[...document.querySelectorAll('#list .it')];if(!rows.length)return;const i=rows.findIndex(r=>r.classList.contains('sel'));const n=rows[(i+1)%rows.length];
- rows.forEach(r=>r.classList.remove('sel'));n.classList.add('sel');show(byId(n.dataset.id));n.scrollIntoView({block:'nearest',behavior:'smooth'})};
 $('list').onclick=e=>{const l=e.target.closest('[data-l]');
  if(l){const s=byId(l.dataset.l);setL(s.id,!known.has(s.id));saveProg();prog();renderList();return}
  const r=e.target.closest('.it');if(!r)return;document.querySelectorAll('.it.sel').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');show(byId(r.dataset.id));window.scrollTo({top:$('kbBand').offsetTop-8,behavior:'smooth'})};
@@ -417,7 +401,7 @@ function setMode(id){if(!MODES[id])id='mac';MID=id;M=MODES[id];S=M.S;P=S.filter(
 /* routing */
 const V=['learn','practice','quiz','guide'];
 function route(){let h=location.hash.slice(1);if(h==='macos')h='guide';view=V.includes(h)?h:'learn';
- V.forEach(v=>$('v-'+v).classList.toggle('on',v===view));$('goBtn').hidden=!(document.documentElement.dataset.mode==='qlab'&&view==='learn');document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
+ V.forEach(v=>$('v-'+v).classList.toggle('on',v===view));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view));
  $('kbBand').style.display=view==='guide'?'none':'';
  if(view==='practice'){nextP();$('pcard').focus({preventScroll:true})}
  else if(view==='quiz')nextQ();
