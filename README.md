@@ -30,7 +30,17 @@ The app works offline.
 
 ## Updates
 
-The app checks GitHub for a newer release each time it opens. When there is one, a banner offers **Download update**: open the downloaded `.dmg`, drag the app into Applications and choose **Replace**. You can also check by hand under **Progress, sync and updates → Check for updates**. Your progress is kept.
+The app checks GitHub for a newer release each time it opens. When there is one, a banner offers **Update now**: the app downloads the new version, checks its signature, installs it and restarts itself. Your progress is kept. You can also check by hand under **Progress, sync and updates → Check for updates**.
+
+If a one-click update ever fails, the banner switches to **Download update**, which downloads the `.dmg` instead.
+
+### Update signing (one-time setup)
+
+Updates are signed, so the app only installs releases built by this repository. The build needs the private signing key as a repository secret:
+
+1. Go to **Settings → Secrets and variables → Actions → New repository secret**.
+2. Name: `TAURI_SIGNING_PRIVATE_KEY`. Value: the whole contents of `shortcut-trainer.key`.
+3. Keep a backup of `shortcut-trainer.key` somewhere safe, such as a password manager. Never commit it. If it is lost, make a new key pair, put the new public key in `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`), and install the next version by hand once.
 
 ## How it is built
 

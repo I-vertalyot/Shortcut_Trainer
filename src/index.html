@@ -465,7 +465,7 @@ $('loadCode').onclick=()=>{const msg=$('codeMsg');let m;if(!$('codeIn').value.tr
 
 /* ===== update check (Mac app only): compares with the newest GitHub release ===== */
 const REPO='I-vertalyot/Shortcut_Trainer',PAGE=`https://github.com/${REPO}/releases/latest`;
-let myVer='',newest=null;
+let myVer='',newest=null,oneClick=false,installing=false;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkUpdates(manual){const msg=$('updMsg');if(manual){msg.className='cmsg';msg.textContent='Checking\u2026'}
  try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
@@ -474,14 +474,24 @@ async function checkUpdates(manual){const msg=$('updMsg');if(manual){msg.classNa
   const dmg=(j.assets||[]).find(x=>/\.dmg$/.test(x.name||''));const page=String(j.html_url||PAGE);
   newest={v,url:dmg&&String(dmg.browser_download_url||'').startsWith(`https://github.com/${REPO}/`)?dmg.browser_download_url:page,page};
   store.set('st.updChecked',Date.now());
-  if(newer(v,myVer)){$('updTxt').textContent=`Version ${v} is available. You have ${myVer}.`;msg.className='cmsg ok';msg.textContent=`Version ${v} is available.`;
+  if(installing)return;
+  if(newer(v,myVer)){oneClick=false;try{const u=await T.invoke('check_update');oneClick=!!(u&&u[0])}catch(e){}
+   $('updGet').textContent=oneClick?'Update now':'Download update';
+   $('updTxt').textContent=oneClick?`Version ${v} is ready. Update now: the app restarts by itself and keeps your progress.`:`Version ${v} is available. You have ${myVer}.`;msg.className='cmsg ok';msg.textContent=`Version ${v} is available.`;
    if(manual||store.get('st.updSkip','')!==v)$('updBar').hidden=false}
   else{msg.className='cmsg ok';msg.textContent=manual?`You have the newest version (${myVer}).`:''}}
  catch(e){if(manual){msg.className='cmsg bad';msg.textContent=e instanceof TypeError?'Couldn\u2019t reach GitHub. Check your internet connection.':'Couldn\u2019t check for updates: '+(e.message||e)+'.'}}}
 if(T){(async()=>{try{myVer=await T.invoke('app_version')}catch(e){return}
  $('updBox').hidden=false;$('verTxt').textContent=`You have version ${myVer}. The app checks for a new version each time it opens.`;
  $('updCheck').onclick=()=>checkUpdates(true);
- $('updGet').onclick=async()=>{if(!newest)return;try{await T.invoke('open_url',{url:newest.url})}catch(e){$('updTxt').textContent='Couldn\u2019t open the browser. Go to '+PAGE}
+ $('updGet').onclick=async()=>{if(!newest||installing)return;
+  if(oneClick){installing=true;$('updGet').disabled=true;$('updLater').hidden=true;$('updTxt').textContent=`Downloading ${newest.v}…`;
+   let off=null;try{off=await window.__TAURI__.event.listen('update-progress',e=>{const[d,t]=e.payload||[];$('updTxt').textContent=t?`Downloading ${newest.v}… ${Math.min(100,Math.round(100*d/t))}%`:`Downloading ${newest.v}… ${(d/1e6).toFixed(1)} MB`})}catch(e){}
+   try{await T.invoke('install_update');$('updTxt').textContent='Installed. Restarting…'}
+   catch(e){installing=false;oneClick=false;$('updGet').disabled=false;$('updLater').hidden=false;$('updGet').textContent='Download update';
+    $('updTxt').textContent='The update couldn’t install by itself ('+String(e)+'). Download it instead.'}
+   finally{if(off)off()}return}
+  try{await T.invoke('open_url',{url:newest.url})}catch(e){$('updTxt').textContent='Couldn\u2019t open the browser. Go to '+PAGE}
   $('updTxt').textContent=`Downloading ${newest.v}. Open the .dmg, drag the app into Applications and choose Replace.`};
  $('updLater').onclick=()=>{if(newest)store.set('st.updSkip',newest.v);$('updBar').hidden=true};
  setTimeout(()=>checkUpdates(false),2000);setInterval(()=>checkUpdates(false),864e5)})()}

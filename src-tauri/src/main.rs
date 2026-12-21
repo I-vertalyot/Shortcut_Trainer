@@ -112,13 +112,59 @@ fn open_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Asks GitHub for a signed update. Returns (version, notes) when there is one.
+#[tauri::command]
+async fn check_update(app: tauri::AppHandle) -> Result<Option<(String, String)>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let update = app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(update.map(|u| (u.version.clone(), u.body.clone().unwrap_or_default())))
+}
+
+/// Downloads the update, checks its signature, installs it and restarts.
+/// Sends "update-progress" events (bytes so far, total bytes) to the page.
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    use tauri_plugin_updater::UpdaterExt;
+    let Some(update) = app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string())?
+    else {
+        return Err("No update is available".into());
+    };
+    let mut downloaded: u64 = 0;
+    let events = app.clone();
+    update
+        .download_and_install(
+            |chunk, total| {
+                downloaded += chunk as u64;
+                let _ = events.emit("update-progress", (downloaded, total));
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    app.restart();
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             load_progress,
             save_progress,
             app_version,
-            open_url
+            open_url,
+            check_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Shortcut Trainer");
