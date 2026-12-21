@@ -44,7 +44,26 @@ nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .upd{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:18px;padding:12px 16px;border-radius:14px;background:var(--accs);border:1px solid var(--acc)}
 .upd[hidden]{display:none}.upd b{flex:1 1 240px;font-size:15px}.upd .btn{min-height:40px;padding:8px 14px}
 </style>
+<style>
+header .wrap{position:relative}.top{padding-right:60px}
+.mb{position:absolute;top:0;right:0;z-index:20}
+.mbtn{width:44px;height:44px;display:grid;place-content:center;gap:5px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.mbtn i{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);transition:transform .2s,opacity .2s}
+.mbtn[aria-expanded=true] i:nth-child(1){transform:translateY(7px) rotate(45deg)}.mbtn[aria-expanded=true] i:nth-child(2){opacity:0}.mbtn[aria-expanded=true] i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.menu{position:absolute;right:0;top:52px;min-width:250px;padding:6px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 40px -16px rgba(0,0,0,.4)}
+.menu[hidden]{display:none}
+.menu button{display:block;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:9px;background:transparent;text-align:left;font-weight:600;font-size:15px}
+.menu button:hover,.menu button:focus-visible{background:var(--accs);color:var(--acc);outline:0}.menu button[hidden]{display:none}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}.menu .ver{padding:6px 12px 8px;color:var(--mute);font-size:13px}
+</style>
 <header class="band"><div class="wrap">
+  <div class="mb"><button class="mbtn" id="menuBtn" aria-label="Options" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+    <div class="menu" id="menu" role="menu" hidden>
+      <button role="menuitem" data-a="sync">Progress and sync</button>
+      <button role="menuitem" data-a="load">Load a progress code</button>
+      <button role="menuitem" data-a="upd" class="tauri" hidden>Check for updates</button>
+      <hr class="tauri" hidden><div class="ver tauri" id="menuVer" hidden></div>
+    </div></div>
   <div class="upd" id="updBar" hidden role="status"><b id="updTxt"></b><button class="btn pri" id="updGet">Download update</button><button class="btn" id="updLater">Later</button></div>
   <div class="top">
     <div>
@@ -52,7 +71,7 @@ nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
       <p class="sub" id="sub">Learn the keys, practise them for real, test yourself, and understand how it all fits together.</p>
       <div class="modes" id="modes" role="group" aria-label="Mode"></div>
     </div>
-    <div class="prog"><b id="progTxt">0 of 0 shortcuts learned</b><div class="bar"><i id="progBar"></i></div><button id="progBtn" class="inst" aria-expanded="false" aria-controls="syncBand">Progress, sync and updates</button></div>
+    <div class="prog"><b id="progTxt">0 of 0 shortcuts learned</b><div class="bar"><i id="progBar"></i></div></div>
   </div>
   <nav id="nav"><a href="#learn">Learn</a><a href="#practice">Practice</a><a href="#quiz">Quiz</a><a href="#guide" id="guideTab">Guide</a></nav>
 </div></header>
@@ -435,8 +454,15 @@ if(T){pull();window.addEventListener('focus',pull);setInterval(pull,60000)}
 const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(s)));
 function makeCode(){const m={};for(const mid of Object.keys(MODES))m[mid]=[...learnedSet(mid)];return'STP1-'+b64e(JSON.stringify({m}))}
 function readCode(txt){const s=String(txt).replace(/\s+/g,'');if(!s.startsWith('STP1-'))throw 0;const o=JSON.parse(b64d(s.slice(5)));if(!o||typeof o.m!=='object')throw 0;return o.m}
-function openPanel(open){$('syncBand').hidden=!open;$('progBtn').setAttribute('aria-expanded',open);if(open){$('codeOut').value=makeCode();$('codeMsg').textContent='';$('copyMsg').textContent='';stat()}}
-$('progBtn').onclick=()=>openPanel($('syncBand').hidden);
+function openPanel(open){$('syncBand').hidden=!open;if(open){$('codeOut').value=makeCode();$('codeMsg').textContent='';$('copyMsg').textContent='';stat()}}
+function menu(open){$('menu').hidden=!open;$('menuBtn').setAttribute('aria-expanded',open);if(open)$('menu').querySelector('button:not([hidden])').focus()}
+$('menuBtn').onclick=e=>{e.stopPropagation();menu($('menu').hidden)};
+document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('.mb'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden){e.stopImmediatePropagation();menu(false);$('menuBtn').focus()}},true);
+$('menu').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;menu(false);const a=b.dataset.a;openPanel(true);
+ $('syncBand').scrollIntoView({behavior:'smooth',block:'start'});
+ if(a==='load')setTimeout(()=>$('codeIn').focus({preventScroll:true}),300);
+ if(a==='upd'&&typeof checkUpdates==='function')checkUpdates(true)};
 $('closePanel').onclick=()=>openPanel(false);
 $('copyCode').onclick=async()=>{const t=$('codeOut');t.value=makeCode();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){}
  if(!ok){t.focus();t.select();try{ok=document.execCommand('copy')}catch(e){}}
@@ -466,7 +492,7 @@ async function checkUpdates(manual){const msg=$('updMsg');if(manual){msg.classNa
   else{msg.className='cmsg ok';msg.textContent=manual?`You have the newest version (${myVer}).`:''}}
  catch(e){if(manual){msg.className='cmsg bad';msg.textContent=e instanceof TypeError?'Couldn\u2019t reach GitHub. Check your internet connection.':'Couldn\u2019t check for updates: '+(e.message||e)+'.'}}}
 if(T){(async()=>{try{myVer=await T.invoke('app_version')}catch(e){return}
- $('updBox').hidden=false;$('verTxt').textContent=`You have version ${myVer}. The app checks for a new version each time it opens.`;
+ $('updBox').hidden=false;document.querySelectorAll('.menu .tauri').forEach(x=>x.hidden=false);$('menuVer').textContent='Shortcut Trainer '+myVer;$('verTxt').textContent=`You have version ${myVer}. The app checks for a new version each time it opens.`;
  $('updCheck').onclick=()=>checkUpdates(true);
  $('updGet').onclick=async()=>{if(!newest||installing)return;
   if(oneClick){installing=true;$('updGet').disabled=true;$('updLater').hidden=true;$('updTxt').textContent=`Downloading ${newest.v}…`;
